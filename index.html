@@ -69,6 +69,8 @@ label{display:block;font-size:12px;color:var(--mu);margin-top:8px}
 .hint{font-size:13px;margin-top:4px;min-height:20px}
 textarea#csv{width:100%;height:160px;font-size:12px}
 .hid{display:none}
+.lk{cursor:pointer}b.lk{text-decoration:underline dotted;text-underline-offset:3px}
+.bn{background:rgba(227,116,0,.12);border:1px solid var(--wa);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:14px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:7px 4px;border-top:1px solid var(--bd);text-align:right}th{color:var(--mu);font-weight:500;font-size:12px}
 th:first-child,td:first-child{text-align:left}
@@ -79,6 +81,7 @@ tr.mr{cursor:pointer}
 <body>
 <div class="w">
 <h1>📋 Báo cáo bất thường LQC toàn xưởng</h1>
+<div id="bn" class="hid"></div>
 <div class="tabs"><button id="t1" class="on">Theo tháng</button><button id="t3">Tổng hợp</button><button id="t2">Công nhân</button></div>
 
 <div id="p1">
@@ -144,6 +147,13 @@ tr.mr{cursor:pointer}
 <div style="display:flex;gap:8px;margin-top:12px"><button class="p" id="sv_">Lưu</button><button id="cn">Hủy</button></div>
 </div></div>
 
+<div class="fm" id="dfm"><div class="box">
+<div class="who" style="margin-top:0"><span id="dav"></span><div><b id="dn"></b><div class="top" style="margin:0" id="dm"></div></div></div>
+<div class="g" style="grid-template-columns:repeat(3,1fr)"><div class="s"><b id="dsn">0</b><span>Số vụ</span></div><div class="s"><b id="dsq">0</b><span>Tổng SL lỗi</span></div><div class="s"><b id="dso">0</b><span>Chưa xử lý</span></div></div>
+<div id="dls" style="margin-top:10px"></div>
+<button id="dcl">Đóng</button>
+</div></div>
+
 <div class="fm" id="wfm"><div class="box">
 <b id="wt">Công nhân</b>
 <div class="who"><span class="av l" id="wav"></span><div><button class="sm" id="wup">Chọn ảnh</button> <button class="sm" id="wdel">Xóa ảnh</button><input type="file" id="wf" accept="image/*" class="hid"></div></div>
@@ -174,9 +184,9 @@ function stc(s){return s=='Đã xử lý'?'Xong':'Đang'}
 function stats(L){var q=0,op=0,c={};L.forEach(function(x){q+=+x.qty||0;if(x.st!='Đã xử lý')op++;if(x.defect)c[x.defect]=(c[x.defect]||0)+1});var k=Object.keys(c).sort(function(a,b){return c[b]-c[a]});return{n:L.length,q:q,op:op,k:k,c:c}}
 function board(L,lim){var S={};L.forEach(function(x){var e=(x.emp||'').trim();if(!e)return;var key=e.toLowerCase();S[key]=S[key]||{code:e,n:0,q:0};S[key].n++;S[key].q+=+x.qty||0});
 var R=Object.keys(S).map(function(k){return S[k]}).sort(function(a,b){return b.n-a.n||b.q-a.q}).slice(0,lim);var md=['🥇','🥈','🥉'];
-return R.length?R.map(function(r,i){var w=find(r.code);return '<div class="lb'+(i==0?' mvp':'')+'"><span class="rk">'+(md[i]||(i+1))+'</span>'+ava(w)+'<div class="n"><b>'+esc(w&&w.name||r.code)+(i==0?' · MVP':'')+'</b><span>'+esc(r.code)+(w&&w.line?' · '+esc(w.line):'')+'</span></div><div class="sc">'+r.n+'<span>vụ · '+r.q+' lỗi</span></div></div>'}).join(''):'<div class="top">Chưa có dữ liệu.</div>'}
+return R.length?R.map(function(r,i){var w=find(r.code);return '<div class="lb'+(i==0?' mvp':'')+'"><span class="rk">'+(md[i]||(i+1))+'</span>'+ava(w)+'<div class="n lk" data-emp="'+esc(r.code)+'"><b>'+esc(w&&w.name||r.code)+(i==0?' · MVP':'')+'</b><span>'+esc(r.code)+(w&&w.line?' · '+esc(w.line):'')+'</span></div><div class="sc">'+r.n+'<span>vụ · '+r.q+' lỗi</span></div></div>'}).join(''):'<div class="top">Chưa có dữ liệu.</div>'}
 function inYM(x,ym){return x.date&&x.date.slice(0,7)==ym}
-function render(){renderMain();renderSum();renderW()}
+function render(){renderMain();renderSum();renderW();renderBn()}
 function renderMain(){
 var ym=ymS(cy,cm),M=D.filter(function(x){return inYM(x,ym)});
 $('mt').textContent='Tháng '+(cm+1)+', '+cy;
@@ -197,7 +207,7 @@ var q=$('q').value.toLowerCase(),f=$('fs').value;
 var L=M.filter(function(x){var w=find(x.emp);return(!selDay||x.date==selDay)&&(!f||x.st==f)&&(!q||[w&&w.name,x.wk,x.emp,x.line,x.part,x.name,x.defect,x.note].join(' ').toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return(b.date||'').localeCompare(a.date||'')||b.id-a.id});
 $('lt').innerHTML='<span>'+(selDay?'Ngày '+dmy(selDay):'Tất cả các ngày trong tháng')+' · '+L.length+' vụ</span>'+(selDay?'<button class="sm" id="cd">Bỏ chọn ngày</button>':'');
 if($('cd'))$('cd').onclick=function(){selDay=null;renderMain()};
-$('ls').innerHTML=L.length?L.map(function(x){var w=find(x.emp),nm=(w&&w.name)||x.wk||'';return '<div class="it"><div class="t"><span>'+esc(x.defect||'(chưa ghi lỗi)')+' · SL '+esc(x.qty)+(x.tot?' / '+esc(x.tot):'')+'</span><span class="tag '+stc(x.st)+'">'+esc(x.st)+'</span></div><div class="m">'+dmy(x.date)+' · Chuyền '+esc(x.line)+' · '+esc(x.part)+' '+esc(x.name)+'</div><div class="who">'+ava(w)+'<div><b>'+esc(nm||x.emp||'(chưa có NV)')+'</b><div class="m">'+esc(x.emp)+' · <span class="sv'+x.sv+'">'+SV[x.sv]+'</span></div></div></div>'+(x.act?'<div class="m">Khắc phục: '+esc(x.act)+'</div>':'')+(x.note?'<div class="m">'+esc(x.note)+'</div>':'')+'<div class="act"><button class="sm p" onclick="cp('+x.id+')">📋 Copy</button><button class="sm" onclick="ed('+x.id+')">Sửa</button><button class="sm" onclick="nx('+x.id+')">Đổi trạng thái</button><button class="sm" onclick="rm('+x.id+')">Xóa</button></div></div>'}).join(''):'<div class="top">Không có bản ghi.</div>'}
+$('ls').innerHTML=L.length?L.map(function(x){var w=find(x.emp),nm=(w&&w.name)||x.wk||'';return '<div class="it"><div class="t"><span>'+esc(x.defect||'(chưa ghi lỗi)')+' · SL '+esc(x.qty)+(x.tot?' / '+esc(x.tot):'')+'</span><span class="tag '+stc(x.st)+'">'+esc(x.st)+'</span></div><div class="m">'+dmy(x.date)+' · Chuyền '+esc(x.line)+' · '+esc(x.part)+' '+esc(x.name)+'</div><div class="who">'+ava(w)+'<div><b class="lk" data-emp="'+esc(x.emp)+'">'+esc(nm||x.emp||'(chưa có NV)')+'</b><div class="m">'+esc(x.emp)+' · <span class="sv'+x.sv+'">'+SV[x.sv]+'</span></div></div></div>'+(x.act?'<div class="m">Khắc phục: '+esc(x.act)+'</div>':'')+(x.note?'<div class="m">'+esc(x.note)+'</div>':'')+'<div class="act"><button class="sm p" onclick="cp('+x.id+')">📋 Copy</button><button class="sm" onclick="ed('+x.id+')">Sửa</button><button class="sm" onclick="nx('+x.id+')">Đổi trạng thái</button><button class="sm" onclick="rm('+x.id+')">Xóa</button></div></div>'}).join(''):'<div class="top">Không có bản ghi.</div>'}
 // summary
 function renderSum(){
 var ys={};ys[NOW.getFullYear()]=1;D.forEach(function(x){if(x.date)ys[x.date.slice(0,4)]=1});
@@ -218,7 +228,7 @@ function renderW(){
 var q=$('wq').value.toLowerCase();
 var cnt={};D.forEach(function(x){var k=(x.emp||'').toLowerCase();cnt[k]=(cnt[k]||0)+1});
 var L=W.filter(function(w){return!q||[w.code,w.name,w.line].join(' ').toLowerCase().indexOf(q)>-1}).sort(function(a,b){return a.code.localeCompare(b.code)});
-$('wl').innerHTML=L.length?L.map(function(w){return '<div class="it"><div class="who" style="margin:0">'+ava(w)+'<div style="flex:1"><b>'+esc(w.name||'(chưa có tên)')+'</b><div class="m">'+esc(w.code)+(w.line?' · '+esc(w.line):'')+' · '+(cnt[w.code.toLowerCase()]||0)+' vụ</div></div></div><div class="act"><button class="sm" onclick="wed('+w.id+')">Sửa</button><button class="sm" onclick="wrm('+w.id+')">Xóa</button></div></div>'}).join(''):'<div class="top">Chưa có công nhân.</div>';
+$('wl').innerHTML=L.length?L.map(function(w){return '<div class="it"><div class="who" style="margin:0">'+ava(w)+'<div style="flex:1"><b class="lk" data-emp="'+esc(w.code)+'">'+esc(w.name||'(chưa có tên)')+'</b><div class="m">'+esc(w.code)+(w.line?' · '+esc(w.line):'')+' · '+(cnt[w.code.toLowerCase()]||0)+' vụ</div></div></div><div class="act"><button class="sm" onclick="wed('+w.id+')">Sửa</button><button class="sm" onclick="wrm('+w.id+')">Xóa</button></div></div>'}).join(''):'<div class="top">Chưa có công nhân.</div>';
 $('dw').innerHTML=W.map(function(w){return '<option value="'+esc(w.code)+'">'+esc(w.name)+'</option>'}).join('')}
 // month nav
 function mv(d){cm+=d;if(cm<0){cm=11;cy--}if(cm>11){cm=0;cy++}selDay=null;renderMain()}
@@ -232,6 +242,23 @@ $('emp').oninput=eh;
 function todayS(){return NOW.getFullYear()+'-'+p2(NOW.getMonth()+1)+'-'+p2(NOW.getDate())}
 function ed(id){eid=id;var x=id?D.filter(function(d){return d.id==id})[0]:{date:selDay||todayS(),sv:2,st:'Đã nhận thông tin'};
 F.forEach(function(f){$(f).value=x[f]==null?'':x[f]});eh();$('ft').textContent=id?'Sửa bản ghi':'Ghi nhận bất thường';$('fm').className='fm on'}
+var curEmp='',bnOff=false;
+function renderBn(){var P={};D.forEach(function(x){if(x.st=='Đã xử lý')return;var k=(x.emp||'').toLowerCase();P[k]=P[k]||{code:x.emp||'',n:0};P[k].n++});
+var ks=Object.keys(P).sort(function(a,b){return P[b].n-P[a].n}),el=$('bn');
+if(bnOff||!ks.length){el.className='hid';return}
+el.className='bn';var h='<button class="sm" id="bnx" style="float:right;margin-left:6px">✕</button>';
+ks.slice(0,3).forEach(function(k){var p=P[k],w=find(p.code),nm=(w&&w.name)||p.code||'(chưa rõ NV)';h+='<div>⚠️ Thông tin bất thường của <b'+(p.code?' class="lk" data-emp="'+esc(p.code)+'"':'')+'>'+esc(nm)+'</b> chưa xử lý xong ('+p.n+' vụ)</div>'});
+if(ks.length>3)h+='<div class="top" style="margin:2px 0 0">và '+(ks.length-3)+' người khác</div>';
+el.innerHTML=h;$('bnx').onclick=function(){bnOff=true;renderBn()}}
+function wd(code){curEmp=code;var w=find(code),k=(code||'').toLowerCase(),L=D.filter(function(x){return(x.emp||'').toLowerCase()==k}).sort(function(a,b){return(b.date||'').localeCompare(a.date||'')||b.id-a.id}),S=stats(L);
+$('dav').innerHTML=ava(w);$('dn').textContent=(w&&w.name)||code||'(chưa rõ NV)';$('dm').textContent=code+(w&&w.line?' · '+w.line:'');
+$('dsn').textContent=S.n;$('dsq').textContent=S.q;$('dso').textContent=S.op;
+$('dls').innerHTML=L.length?L.map(function(x){return '<div class="it"><div class="t"><span>'+esc(x.defect||'(chưa ghi lỗi)')+' · SL '+esc(x.qty)+(x.tot?' / '+esc(x.tot):'')+'</span><span class="tag '+stc(x.st)+'">'+esc(x.st)+'</span></div><div class="m">'+dmy(x.date)+' · Chuyền '+esc(x.line)+' · '+esc(x.part)+' '+esc(x.name)+'</div>'+(x.note?'<div class="m">'+esc(x.note)+'</div>':'')+'<div class="act"><button class="sm p" onclick="cp('+x.id+')">📋 Copy</button><button class="sm" onclick="wdn('+x.id+')">Đổi trạng thái</button></div></div>'}).join(''):'<div class="top">Chưa có bất thường nào.</div>';
+$('dfm').className='fm on'}
+function wdn(id){nx(id);wd(curEmp)}
+$('dcl').onclick=function(){$('dfm').className='fm'};
+$('dfm').onclick=function(e){if(e.target==this)this.className='fm'};
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-emp]');if(t&&t.getAttribute('data-emp')){e.preventDefault();wd(t.getAttribute('data-emp'))}});
 function msg(x){var w=find(x.emp),nm=(w&&w.name)||x.wk||'',d=(x.defect||'').trim(),p=[];
 if(x.line)p.push('Chuyền '+x.line);
 if(x.part)p.push('('+x.part+')');

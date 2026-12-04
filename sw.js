@@ -1,5 +1,5 @@
 // Tăng số phiên bản mỗi khi sửa index.html để máy người dùng tải bản mới
-var CACHE='bat-thuong-lqc-v1';
+var CACHE='bat-thuong-lqc-v2';
 var FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}));
